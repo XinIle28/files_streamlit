@@ -1,0 +1,61 @@
+{
+  "month": "2026-11",
+  "total": 21310,
+  "lines": [
+    {
+      "category": "餐飲",
+      "spent": 600,
+      "budget": 8000,
+      "over_budget": false
+    },
+    {
+      "category": "交通",
+      "spent": 0,
+      "budget": 2000,
+      "over_budget": false
+    },
+    {
+      "category": "日用品",
+      "spent": 0,
+      "budget": 5000,
+      "over_budget": false
+    },
+    {
+      "category": "娛樂",
+      "spent": 710,
+      "budget": 3000,
+      "over_budget": false
+    },
+    {
+      "category": "居家",
+      "spent": 0,
+      "budget": 4000,
+      "over_budget": false
+    },
+    {
+      "category": "其他",
+      "spent": 20000,
+      "budget": 2000,
+      "over_budget": true
+    }
+  ],
+  "special_limits": [
+    {
+      "person": "爸爸",
+      "category": "娛樂",
+      "spent": 0,
+      "limit": 2000,
+      "over_limit": false
+    }
+  ],
+  "biggest_item": {
+    "date": "2026-11-16",
+    "person": "我",
+    "category": "其他",
+    "item": "CPU",
+    "amount": 20000
+  },
+  "advice": [
+    "其他類別已超支，接下來暫停非必要的其他類別消費。"
+  ]
+}
