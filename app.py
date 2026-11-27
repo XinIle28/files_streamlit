@@ -1,24 +1,16 @@
-"""家庭記帳小管家：Streamlit 網頁介面。
-
-執行方式：streamlit run app.py
-處理邏輯在 chat.py（和命令列版 main.py 共用），這裡只負責畫面。
-"""
-
 from __future__ import annotations
 
 import asyncio
 import uuid
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import streamlit as st
-import os
 
 # 讀取 Streamlit Cloud Secrets
 try:
     secrets = st.secrets
-    st.write("MODEL 是否載入：", bool(os.getenv("MODEL")))
-st.write("MODEL 名稱：", os.getenv("MODEL", "未讀取"))
 except Exception:
     secrets = {}
 
@@ -30,10 +22,16 @@ for key in (
 ):
     if key in secrets:
         os.environ[key] = str(secrets[key])
+
+# 暫時確認 MODEL 是否成功載入
+st.write("MODEL 是否載入：", bool(os.getenv("MODEL")))
+st.write("MODEL 名稱：", os.getenv("MODEL", "未讀取"))
+
 if not os.getenv("MODEL"):
-    st.error("Secrets 中沒有讀取到 MODEL，請檢查設定。")
+    st.error("尚未設定環境變數 MODEL，請檢查 Secrets。")
     st.stop()
 
+# 載入專案模組
 from agents import SQLiteSession
 
 from chat import handle_message, init_storage
