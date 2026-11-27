@@ -36,6 +36,7 @@ from agents import SQLiteSession
 
 from chat import handle_message, init_storage
 from config import DATA_DIR, MODEL
+MODEL = os.getenv("MODEL")
 
 # 網頁版用自己的對話資料庫，不會和命令列版（啟動時會清掉 conversations.db）互相影響
 WEB_CONVERSATION_DB = DATA_DIR / "web_conversations.db"
