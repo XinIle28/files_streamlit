@@ -11,7 +11,7 @@ from config import CATEGORIES
 
 
 def save_expenses(rows: list[dict]) -> None:
-    """以整份替換方式儲存帳本資料。"""
+    """以整份替換方式儲存帳本資料，保留原始新增時間。"""
     conn = get_connection()
 
     try:
@@ -21,8 +21,9 @@ def save_expenses(rows: list[dict]) -> None:
             if rows:
                 sql = """
                     INSERT INTO expenses
-                    (id, date, person, amount, category, item)
-                    VALUES (%s, %s, %s, %s, %s, %s)
+                    (id, date, person, amount, category, item, created_at)
+                    VALUES (%s, %s, %s, %s, %s, %s,
+                            COALESCE(%s, CURRENT_TIMESTAMP))
                 """
 
                 data = [
@@ -33,6 +34,7 @@ def save_expenses(rows: list[dict]) -> None:
                         row["amount"],
                         row["category"],
                         row["item"],
+                        row.get("created_at"),
                     )
                     for row in rows
                 ]
@@ -56,7 +58,7 @@ def read_expenses() -> list[dict]:
     try:
         with conn.cursor() as cursor:
             cursor.execute("""
-                SELECT id, date, person, amount, category, item
+                SELECT id, date, person, amount, category, item, created_at
                 FROM expenses
             """)
             rows = cursor.fetchall()
@@ -64,6 +66,7 @@ def read_expenses() -> list[dict]:
         for row in rows:
             row["date"] = row["date"].isoformat()
             row["amount"] = int(row["amount"])
+            row["created_at"] = row["created_at"].isoformat()
 
         return rows
 
@@ -72,8 +75,11 @@ def read_expenses() -> list[dict]:
 
 
 def sorted_expenses(rows: Iterable[dict]) -> list[dict]:
-    """列表與刪除共用同一個排序。"""
-    return sorted(rows, key=lambda r: r["date"], reverse=True)
+    """依日期及新增時間排序，最新紀錄放在最底下。"""
+    return sorted(
+        rows,
+        key=lambda r: (r["date"], r["created_at"])
+    )
 
 
 def filter_expenses(
