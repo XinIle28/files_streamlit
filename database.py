@@ -67,13 +67,16 @@ def test_connection():
         conn.close()
 
 
+
 def init_db():
-    """建立家庭記帳資料表"""
+    """建立家庭記帳所需的 TiDB 資料表"""
 
     conn = get_connection()
 
     try:
         with conn.cursor() as cursor:
+
+            # 1. 記帳紀錄
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS expenses (
                     id VARCHAR(64) PRIMARY KEY,
@@ -86,8 +89,34 @@ def init_db():
                 )
             """)
 
+            # 2. 個人分類習慣
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS category_preferences (
+                    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    keyword VARCHAR(255) NOT NULL,
+                    category VARCHAR(50) NOT NULL,
+                    person VARCHAR(50) DEFAULT '',
+                    updated_at VARCHAR(40) NOT NULL,
+                    UNIQUE KEY unique_keyword_person (keyword, person)
+                )
+            """)
+
+            # 3. 家規快取
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS rule_cache (
+                    topic VARCHAR(100) PRIMARY KEY,
+                    content TEXT NOT NULL,
+                    version VARCHAR(100) NOT NULL,
+                    updated_at VARCHAR(40) NOT NULL
+                )
+            """)
+
         conn.commit()
-        print("expenses 資料表建立成功！")
+        print("TiDB 資料表建立成功！")
+
+    except Exception:
+        conn.rollback()
+        raise
 
     finally:
         conn.close()

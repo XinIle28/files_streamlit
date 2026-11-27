@@ -10,8 +10,8 @@ from functools import cache
 
 from openai import OpenAI
 
-from config import MODEL, RULE_CACHE_DB, RULES_VERSION, TZ, VECTOR_STORE_ID, RuleTopic
-from utils import db
+from config import MODEL, RULES_VERSION, TZ, VECTOR_STORE_ID, RuleTopic
+from database import get_connection
 
 
 @cache
@@ -25,39 +25,94 @@ def get_client() -> OpenAI:
 # ------------------------------------------
 
 def init_rule_cache_db() -> None:
-    with db(RULE_CACHE_DB) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS rule_cache (
-                topic TEXT PRIMARY KEY,
-                content TEXT NOT NULL,
-                version TEXT NOT NULL,
-                updated_at TEXT NOT NULL
+    """初始化 TiDB 家規快取，並清除舊版本快取。"""
+
+    conn = get_connection()
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS rule_cache (
+                    topic VARCHAR(100) PRIMARY KEY,
+                    content TEXT NOT NULL,
+                    version VARCHAR(100) NOT NULL,
+                    updated_at VARCHAR(40) NOT NULL
+                )
+            """)
+
+            # 家規版本更新後，清除舊版快取
+            cursor.execute(
+                "DELETE FROM rule_cache WHERE version != %s",
+                (RULES_VERSION,),
             )
-        """)
-        # 家規版本更新後，清除舊版快取
-        conn.execute("DELETE FROM rule_cache WHERE version != ?", (RULES_VERSION,))
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
 
 
 def get_cached_rule(topic: str) -> str | None:
-    with db(RULE_CACHE_DB) as conn:
-        row = conn.execute(
-            "SELECT content FROM rule_cache WHERE topic = ? AND version = ?",
-            (topic, RULES_VERSION),
-        ).fetchone()
-    return row[0] if row else None
+    """從 TiDB 取得指定主題的家規快取。"""
+
+    conn = get_connection()
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT content
+                FROM rule_cache
+                WHERE topic = %s AND version = %s
+                """,
+                (topic, RULES_VERSION),
+            )
+
+            row = cursor.fetchone()
+
+        return row["content"] if row else None
+
+    finally:
+        conn.close()
 
 
 def save_cached_rule(topic: str, content: str) -> None:
-    with db(RULE_CACHE_DB) as conn:
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO rule_cache (topic, content, version, updated_at)
-            VALUES (?, ?, ?, ?)
-            """,
-            (topic, content, RULES_VERSION,
-             datetime.now(TZ).strftime("%Y-%m-%d %H:%M:%S")),
-        )
+    """將家規搜尋結果保存至 TiDB。"""
 
+    conn = get_connection()
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO rule_cache
+                    (topic, content, version, updated_at)
+                VALUES (%s, %s, %s, %s)
+                ON DUPLICATE KEY UPDATE
+                    content = VALUES(content),
+                    version = VALUES(version),
+                    updated_at = VALUES(updated_at)
+                """,
+                (
+                    topic,
+                    content,
+                    RULES_VERSION,
+                    datetime.now(TZ).strftime("%Y-%m-%d %H:%M:%S"),
+                ),
+            )
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
 
 # ------------------------------------------
 # 家規查詢（快取 + Vector Store）
@@ -149,7 +204,7 @@ def get_house_rules_text(topic: RuleTopic, question: str) -> str:
     # 1. 先查本機快取
     cached = get_cached_rule(topic)
     if cached:
-        return f"[家規快取命中，不需要重新搜尋 Vector Store]\n{cached}"
+        return f"[TiDB 家規快取命中，不需要重新搜尋 Vector Store]\n{cached}"
 
     # 2. 沒有快取才搜尋 Vector Store，成功才寫入快取
     try:
@@ -158,4 +213,4 @@ def get_house_rules_text(topic: RuleTopic, question: str) -> str:
         return str(e)
 
     save_cached_rule(topic, content)
-    return f"[首次搜尋完成，已保存至本機家規快取]\n{content}"
+    return f"[首次搜尋完成，已保存至 TiDB 家規快取]\n{content}"

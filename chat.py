@@ -17,11 +17,9 @@ from agents import InputGuardrailTripwireTriggered, Runner
 from agents_ss import reception_agent, report_agent
 from budget import init_budget_file
 from models import MonthlyReport
-from preferences import init_preferences_db
 from prompts import guardrail_reply
 from refresh import refresh_house_rules
 from report import build_monthly_report, publish_report
-from rules import init_rule_cache_db
 from utils import validate_month
 
 
@@ -33,9 +31,7 @@ class Reply:
 
 
 def init_storage() -> None:
-    """建立資料庫與預設預算檔（不存在才建立，可重複呼叫）。"""
-    init_preferences_db()
-    init_rule_cache_db()
+    """建立預設預算檔（不存在才建立，可重複呼叫）。"""
     init_budget_file()
 
 

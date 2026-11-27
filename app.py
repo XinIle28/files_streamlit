@@ -37,6 +37,7 @@ from agents import SQLiteSession
 
 from chat import handle_message, init_storage
 from config import DATA_DIR, MODEL
+from database import init_db
 MODEL = os.getenv("MODEL")
 
 # 網頁版用自己的對話資料庫，不會和命令列版（啟動時會清掉 conversations.db）互相影響
@@ -62,7 +63,12 @@ def get_worker() -> ThreadPoolExecutor:
         db_file = Path(f"{WEB_CONVERSATION_DB}{suffix}")
         if db_file.exists():
             db_file.unlink()
+        # 初始化 TiDB：記帳、個人分類習慣、家規快取
+    init_db()
+
+    # 初始化預算檔
     init_storage()
+
     return ThreadPoolExecutor(max_workers=1, initializer=_init_worker_loop)
 
 

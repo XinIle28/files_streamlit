@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 
 from agents import function_tool
 
-from config import CATEGORIES, PREFERENCES_DB, TZ, Category, RuleTopic
+from config import CATEGORIES, TZ, Category, RuleTopic
 from ledger import (
     filter_expenses,
     format_category_report,
@@ -23,7 +23,8 @@ from ledger import (
 from preferences import find_preferred_category
 from report import build_monthly_report, render_monthly_report
 from rules import get_house_rules_text
-from utils import db, get_current_month, get_today, validate_month
+from database import get_connection
+from utils import get_current_month, get_today, validate_month
 
 
 # ==========================================
@@ -74,17 +75,35 @@ def save_category_preference(
     if category not in CATEGORIES:
         return "儲存失敗：分類不合法。"
 
-    with db(PREFERENCES_DB) as conn:
-        conn.execute(
-            """
-            INSERT INTO category_preferences (keyword, category, person, updated_at)
-            VALUES (?, ?, ?, ?)
-            ON CONFLICT(keyword, person)
-            DO UPDATE SET category = excluded.category,
-                          updated_at = excluded.updated_at
-            """,
-            (keyword, category, person, datetime.now(TZ).isoformat()),
-        )
+    conn = get_connection()
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO category_preferences
+                    (keyword, category, person, updated_at)
+                VALUES (%s, %s, %s, %s)
+                ON DUPLICATE KEY UPDATE
+                    category = VALUES(category),
+                    updated_at = VALUES(updated_at)
+                """,
+                (
+                    keyword,
+                    category,
+                    person,
+                    datetime.now(TZ).strftime("%Y-%m-%d %H:%M:%S"),
+                ),
+            )
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
 
     return (
         "個人習慣已保存！\n"
@@ -102,25 +121,34 @@ def get_category_preferences(person: str = "") -> str:
     Args:
         person: 家庭成員姓名，預設查詢一般習慣。
     """
-    with db(PREFERENCES_DB) as conn:
-        rows = conn.execute(
-            """
-            SELECT keyword, category, person
-            FROM category_preferences
-            WHERE person = '' OR person = ?
-            ORDER BY person DESC, updated_at DESC
-            """,
-            (person,),
-        ).fetchall()
+    conn = get_connection()
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT keyword, category, person
+                FROM category_preferences
+                WHERE person = '' OR person = %s
+                ORDER BY person DESC, updated_at DESC
+                """,
+                (person,),
+            )
+
+            rows = cursor.fetchall()
+
+    finally:
+        conn.close()
 
     if not rows:
         return "目前沒有已保存的個人分類習慣。"
 
     lines = ["已保存的個人分類習慣："]
     lines += [
-        f"{keyword} → {category}（適用：{target or '所有家庭成員'}）"
-        for keyword, category, target in rows
+        f"{row['keyword']} → {row['category']}（適用：{row['person'] or '所有家庭成員'}）"
+        for row in rows
     ]
+
     return "\n".join(lines)
 
 
