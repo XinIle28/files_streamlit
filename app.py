@@ -28,6 +28,9 @@ for key in (
 ):
     if key in secrets:
         os.environ[key] = str(secrets[key])
+if not os.getenv("MODEL"):
+    st.error("Secrets 中沒有讀取到 MODEL，請檢查設定。")
+    st.stop()
 
 from agents import SQLiteSession
 
