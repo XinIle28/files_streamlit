@@ -17,6 +17,8 @@ import os
 # 讀取 Streamlit Cloud Secrets
 try:
     secrets = st.secrets
+    st.write("MODEL 是否載入：", bool(os.getenv("MODEL")))
+st.write("MODEL 名稱：", os.getenv("MODEL", "未讀取"))
 except Exception:
     secrets = {}
 
