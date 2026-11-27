@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import uuid
+import logging
 from datetime import date, datetime, timedelta
 
 from agents import function_tool
@@ -25,7 +26,7 @@ from report import build_monthly_report, render_monthly_report
 from rules import get_house_rules_text
 from database import get_connection
 from utils import get_current_month, get_today, validate_month
-
+logger = logging.getLogger(__name__)
 
 # ==========================================
 # 預算 / 月報
@@ -201,26 +202,33 @@ def add_expense(
     except ValueError:
         return "新增失敗：日期格式必須為 YYYY-MM-DD。"
 
-    # 個人分類習慣由 Python 套用，記帳員不需要先查詢
-    note = ""
-    preferred = find_preferred_category(item, person)
-    if preferred and preferred[0] != category:
-        category, keyword = preferred
-        note = f"\n（依個人習慣，「{keyword}」歸類為{category}）"
-    record = {
-        "id": uuid.uuid4().hex[:8],
-        "date": expense_date,
-        "person": person,
-        "amount": amount,
-        "category": category,
-        "item": item,
-    }
+    try:
+        # 個人分類習慣由 Python 套用
+        note = ""
+        preferred = find_preferred_category(item, person)
 
-    rows = read_expenses()
-    rows.append(record)
-    save_expenses(rows)
+        if preferred and preferred[0] != category:
+            category, keyword = preferred
+            note = f"\n（依個人習慣，「{keyword}」歸類為{category}）"
 
-    return f"記帳成功！\n{format_expense(record)}{note}"
+        record = {
+            "id": uuid.uuid4().hex[:8],
+            "date": expense_date,
+            "person": person,
+            "amount": amount,
+            "category": category,
+            "item": item,
+        }
+
+        rows = read_expenses()
+        rows.append(record)
+        save_expenses(rows)
+
+        return f"記帳成功！\n{format_expense(record)}{note}"
+
+    except Exception:
+        logger.exception("新增記帳失敗，詳細錯誤如下：")
+        raise
 
 
 @function_tool
