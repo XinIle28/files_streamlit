@@ -12,6 +12,23 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import streamlit as st
+import os
+
+# 讀取 Streamlit Cloud Secrets
+try:
+    secrets = st.secrets
+except Exception:
+    secrets = {}
+
+for key in (
+    "OPENAI_API_KEY",
+    "MODEL",
+    "SHOW_USAGE",
+    "VECTOR_STORE_ID",
+):
+    if key in secrets:
+        os.environ[key] = str(secrets[key])
+
 from agents import SQLiteSession
 
 from chat import handle_message, init_storage
