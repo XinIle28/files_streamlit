@@ -19,3 +19,14 @@ env/
 
 # 執行紀錄
 *.log
+# Streamlit
+.streamlit/secrets.toml
+
+# SQLite 暫存與資料庫
+*.db-wal
+*.db-shm
+
+# Python 打包檔案
+dist/
+build/
+*.egg-info/
