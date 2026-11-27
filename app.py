@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import asyncio
 import uuid
 import os
@@ -7,10 +5,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 
 # 讀取 Streamlit Cloud Secrets
 try:
-    secrets = st.secrets
+    secrets = dict(st.secrets)
 except Exception:
     secrets = {}
 
@@ -19,23 +18,27 @@ for key in (
     "MODEL",
     "SHOW_USAGE",
     "VECTOR_STORE_ID",
+    "GUARDRAIL_MODEL",
+    "REASONING_EFFORT",
+    "GUARDRAIL_REASONING_EFFORT",
+    "TIDB_HOST",
+    "TIDB_PORT",
+    "TIDB_USER",
+    "TIDB_PASSWORD",
+    "TIDB_DATABASE",
 ):
-    if key in secrets:
-        os.environ[key] = str(secrets[key])
+    value = secrets.get(key)
+    if value is not None:
+        os.environ[key] = str(value)
 
-# 暫時確認 MODEL 是否成功載入
-st.write("MODEL 是否載入：", bool(os.getenv("MODEL")))
-st.write("MODEL 名稱：", os.getenv("MODEL", "未讀取"))
 
-if not os.getenv("MODEL"):
-    st.error("尚未設定環境變數 MODEL，請檢查 Secrets。")
-    st.stop()
 
 # 載入專案模組
 from agents import SQLiteSession
 
 from chat import handle_message, init_storage
 from config import DATA_DIR, MODEL
+MODEL = os.getenv("MODEL")
 
 # 網頁版用自己的對話資料庫，不會和命令列版（啟動時會清掉 conversations.db）互相影響
 WEB_CONVERSATION_DB = DATA_DIR / "web_conversations.db"

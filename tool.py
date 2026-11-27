@@ -155,7 +155,7 @@ def add_expense(
     expense_date: str = "",
     person: str = "我",
 ) -> str:
-    """新增一筆家庭支出，並將資料寫入 data/expenses.csv。"""
+    """新增一筆家庭支出，並將資料寫入 TiDB。"""
     item, person = item.strip(), person.strip() or "我"
 
     if amount <= 0:
@@ -239,7 +239,7 @@ def delete_expense(record_number: int) -> str:
 @function_tool
 def clear_all_expenses(confirmed: bool = False) -> str:
     """
-    刪除所有記帳紀錄，清空 expenses.csv。
+    刪除 TiDB 中所有記帳紀錄。
 
     Args:
         confirmed: 只有在使用者已明確確認要清空時才能傳 True。

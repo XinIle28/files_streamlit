@@ -1,49 +1,78 @@
-"""CSV 帳本存取與帳目格式化。"""
+
+"""TiDB 帳本存取與帳目格式化。"""
 
 from __future__ import annotations
 
-import csv
-import uuid
 from collections import Counter
 from typing import Iterable
 
-from config import CATEGORIES, CSV_FIELDS, CSV_FILE
+from database import get_connection
+from config import CATEGORIES
 
 
 def save_expenses(rows: list[dict]) -> None:
-    """原子寫入：先寫暫存檔再取代，避免寫到一半當機而毀損帳本。"""
-    tmp = CSV_FILE.with_suffix(".csv.tmp")
-    with open(tmp, "w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
-    tmp.replace(CSV_FILE)
+    """以整份替換方式儲存帳本資料。"""
+    conn = get_connection()
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("DELETE FROM expenses")
+
+            if rows:
+                sql = """
+                    INSERT INTO expenses
+                    (id, date, person, amount, category, item)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                """
+
+                data = [
+                    (
+                        row["id"],
+                        row["date"],
+                        row["person"],
+                        row["amount"],
+                        row["category"],
+                        row["item"],
+                    )
+                    for row in rows
+                ]
+
+                cursor.executemany(sql, data)
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
 
 
 def read_expenses() -> list[dict]:
-    """讀取所有記帳資料；舊資料若沒有 id，會自動補上唯一編號。"""
-    if not CSV_FILE.exists():
-        return []
+    """從 TiDB 讀取所有記帳資料。"""
+    conn = get_connection()
 
-    with open(CSV_FILE, "r", encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
-        rows = list(reader)
-        has_id_column = "id" in (reader.fieldnames or [])
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT id, date, person, amount, category, item
+                FROM expenses
+            """)
+            rows = cursor.fetchall()
 
-    changed = not has_id_column
-    for row in rows:
-        if not row.get("id"):
-            row["id"] = uuid.uuid4().hex[:8]
-            changed = True
+        for row in rows:
+            row["date"] = row["date"].isoformat()
+            row["amount"] = int(row["amount"])
 
-    if changed:
-        save_expenses(rows)
+        return rows
 
-    return rows
+    finally:
+        conn.close()
 
 
 def sorted_expenses(rows: Iterable[dict]) -> list[dict]:
-    """列表與刪除共用同一個排序，確保使用者看到的編號與刪除目標一致。"""
+    """列表與刪除共用同一個排序。"""
     return sorted(rows, key=lambda r: r["date"], reverse=True)
 
 
@@ -70,8 +99,11 @@ def total_by(rows: Iterable[dict], key: str) -> Counter:
 def format_category_report(title: str, totals: Counter) -> str:
     lines = [title]
     lines += [f"{c}：{totals[c]} 元" for c in CATEGORIES]
-    # 帳本中若有不在六大分類內的舊資料，也要列出，避免總計對不上
-    lines += [f"{c}：{a} 元" for c, a in totals.items() if c not in CATEGORIES]
+    lines += [
+        f"{c}：{a} 元"
+        for c, a in totals.items()
+        if c not in CATEGORIES
+    ]
     lines.append("--------------------")
     lines.append(f"總支出：{sum(totals.values())} 元")
     return "\n".join(lines)

@@ -6,6 +6,7 @@ __pycache__/
 # 虛擬環境
 .venv/
 venv/
+.venv-1/
 env/
 
 # 環境變數
