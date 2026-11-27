@@ -23,10 +23,6 @@ for key in (
     if key in secrets:
         os.environ[key] = str(secrets[key])
 
-# 暫時確認 MODEL 是否成功載入
-st.write("MODEL 是否載入：", bool(os.getenv("MODEL")))
-st.write("MODEL 名稱：", os.getenv("MODEL", "未讀取"))
-
 if not os.getenv("MODEL"):
     st.error("尚未設定環境變數 MODEL，請檢查 Secrets。")
     st.stop()
