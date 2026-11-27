@@ -1,33 +1,38 @@
-# Python 快取
+
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
 
-# 虛擬環境
+# Virtual environments
 .venv/
 venv/
 .venv-1/
 env/
 
-# 環境變數
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
 
 # VS Code
 .vscode/
 
-# 測試快取
+# Testing
 .pytest_cache/
 
-# 執行紀錄
+# Logs
 *.log
-# Streamlit
+
+# Streamlit secrets
 .streamlit/secrets.toml
 
-# SQLite 暫存與資料庫
+# SQLite databases and temporary files
+*.db
 *.db-wal
 *.db-shm
 
-# Python 打包檔案
+# Python build files
 dist/
 build/
 *.egg-info/
