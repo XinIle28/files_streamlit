@@ -115,7 +115,7 @@ with st.sidebar:
         st.session_state.session = new_session()
         st.rerun()
     if st.button("📋 查看記帳紀錄"):
-        queued = "查看所有記帳紀錄"
+        queued = "查看記帳紀錄"
 
 # ---------- 主畫面 ----------
 st.title("家庭記帳小管家")
