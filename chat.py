@@ -2,7 +2,7 @@
 
 固定指令：
     /月報、月報、/月報 YYYY-MM   產生月報（Python 先算好數字，AI 只呼叫 1 次寫建議）
-    更新家規                     重新搜尋 Vector Store，更新本機快取與 budget.json
+    更新家規                     重新搜尋 Vector Store，更新本機快取與 TiDB 預算設定
 其他訊息交給櫃台（含護欄判斷）。
 """
 
@@ -31,7 +31,7 @@ class Reply:
 
 
 def init_storage() -> None:
-    """建立預設預算檔（不存在才建立，可重複呼叫）。"""
+    """初始化預算儲存空間（TiDB），不存在時寫入預設值，可重複呼叫。"""
     init_budget_storage()
 
 
@@ -50,8 +50,8 @@ def handle_message(user_input: str, session) -> Reply:
     """處理一則訊息並回傳要顯示的內容。任何錯誤都轉成文字，不會丟出例外。"""
     try:
         if user_input == "更新家規":
-            # 固定指令：重新搜尋 Vector Store，更新本機快取與 budget.json
-            return Reply(refresh_house_rules(), preformatted=True)
+             # 固定指令：重新搜尋 Vector Store，更新本機快取與 TiDB 預算設定
+             return Reply(refresh_house_rules(), preformatted=True)
 
         month_override = ""
 
