@@ -57,13 +57,19 @@ class MonthlyReport(BaseModel):
 
 class BudgetItem(BaseModel):
     category: Category = Field(description="支出分類")
-    amount: int = Field(description="該分類的每月預算金額（整數，單位：元）")
+    amount: int = Field(
+        ge=0,
+        description="該分類的每月預算金額（非負整數，單位：元）"
+    )
 
 
 class ExtractedLimit(BaseModel):
     person: str = Field(description="適用的家庭成員")
     category: Category = Field(description="受限制的支出分類")
-    limit: int = Field(description="該成員該分類的每月支出上限（整數，單位：元）")
+    limit: int = Field(
+        ge=0,
+        description="該成員該分類的每月支出上限（非負整數，單位：元）"
+    )
 
 
 class ExtractedBudget(BaseModel):
