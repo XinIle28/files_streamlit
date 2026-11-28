@@ -92,25 +92,81 @@ def _is_amount(value) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
+
 def validate_budget(budget: dict) -> dict:
     """驗證預算資料結構；有問題丟出 ValueError，沒問題原樣回傳。"""
-    monthly = budget.get("monthly_budgets", {})
+
+    if not isinstance(budget, dict):
+        raise ValueError("預算設定必須是字典格式")
+
+    monthly = budget.get("monthly_budgets")
+
+    if not isinstance(monthly, dict):
+        raise ValueError("monthly_budgets 必須是字典格式")
+
+    # 檢查是否缺少分類
     missing = [c for c in CATEGORIES if c not in monthly]
+
     if missing:
         raise ValueError(f"預算設定缺少分類：{'、'.join(missing)}")
-    bad = [c for c, v in monthly.items() if not _is_amount(v)]
-    if bad:
-        raise ValueError(f"預算金額必須是不小於 0 的整數：{'、'.join(bad)}")
 
-    for limit in budget.get("special_limits", []):
-        if (
-            not {"person", "category", "limit"} <= limit.keys()
-            or limit["category"] not in CATEGORIES
-            or not _is_amount(limit["limit"])
-        ):
+    # 檢查是否出現未定義分類
+    unknown = [c for c in monthly if c not in CATEGORIES]
+
+    if unknown:
+        raise ValueError(f"預算設定包含未知分類：{'、'.join(unknown)}")
+
+    # 檢查預算金額
+    bad = [c for c, v in monthly.items() if not _is_amount(v)]
+
+    if bad:
+        raise ValueError(
+            f"預算金額必須是不小於 0 的整數：{'、'.join(bad)}"
+        )
+
+    # 檢查特殊限制格式
+    special_limits = budget.get("special_limits", [])
+
+    if not isinstance(special_limits, list):
+        raise ValueError("special_limits 必須是清單格式")
+
+    seen = set()
+
+    for limit in special_limits:
+
+        if not isinstance(limit, dict):
             raise ValueError(f"特殊限制格式錯誤：{limit}")
 
+        if not {"person", "category", "limit"} <= limit.keys():
+            raise ValueError(f"特殊限制缺少必要欄位：{limit}")
+
+        person = limit["person"]
+        category = limit["category"]
+        amount = limit["limit"]
+
+        if not isinstance(person, str) or not person.strip():
+            raise ValueError("特殊限制的家庭成員不能為空")
+
+        if category not in CATEGORIES:
+            raise ValueError(f"特殊限制包含未知分類：{category}")
+
+        if not _is_amount(amount):
+            raise ValueError(
+                f"特殊限制金額必須是不小於 0 的整數：{limit}"
+            )
+
+        # 同一個人、同一個分類只能有一筆限制
+        key = (person.strip(), category)
+
+        if key in seen:
+            raise ValueError(
+                f"{key[0]}的「{key[1]}」出現重複的特殊限制"
+            )
+
+        seen.add(key)
+
     return budget
+
 
 
 def load_budget() -> dict:
