@@ -240,8 +240,11 @@ def list_recent_expenses(n: int = 30) -> str:
     if n < 1:
         return "查詢失敗：筆數必須大於零。"
 
+    ordered = sorted_expenses(rows)
+    start_no = max(len(ordered) - n, 0) + 1
+
     lines = ["最近的記帳紀錄："]
-    for index, row in enumerate(sorted_expenses(rows)[:n], start=1):
+    for index, row in enumerate(ordered[-n:], start=start_no):
         lines.append(
             f"{index}. 日期：{row['date']} | 姓名：{row['person']} | "
             f"金額：{row['amount']} | 分類：{row['category']} | "
