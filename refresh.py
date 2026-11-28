@@ -38,9 +38,9 @@ def _budget_from_extracted(extracted: ExtractedBudget) -> dict:
     for rule in extracted.special_limits:
         key = (rule.person.strip(), rule.category)
 
-        if limits.get(key, rule.limit) != rule.limit:
+        if key in limits:
             raise ValueError(
-                f"家規中{key[0]}的「{key[1]}」出現不同的上限，無法判斷"
+                f"家規中{key[0]}的「{key[1]}」出現重複的特殊限制"
             )
 
         limits[key] = rule.limit
