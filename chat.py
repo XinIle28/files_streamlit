@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from agents import InputGuardrailTripwireTriggered, Runner
 
 from agents_ss import reception_agent, report_agent
-from budget import init_budget_file
+from budget import init_budget_storage
 from models import MonthlyReport
 from prompts import guardrail_reply
 from refresh import refresh_house_rules
@@ -32,7 +32,7 @@ class Reply:
 
 def init_storage() -> None:
     """建立預設預算檔（不存在才建立，可重複呼叫）。"""
-    init_budget_file()
+    init_budget_storage()
 
 
 def _usage_text(result) -> str:
