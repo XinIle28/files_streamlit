@@ -139,13 +139,12 @@ def sync_budget_from_rules(rules_text: str) -> str:
 
 
 def refresh_house_rules() -> str:
-    """「更新家規」指令：重新搜尋 Vector Store、更新本機快取，並同步 TiDB 預算設定。
+    """重新搜尋 Vector Store、更新本機快取，並同步 TiDB 預算設定。"""
 
-    某個主題搜尋失敗時，保留原本的快取，不會被清掉。
-    """
     out = []
 
     for topic in get_args(RuleTopic):
+        # 1. 搜尋 Vector Store
         try:
             content = search_house_rules(
                 topic,
@@ -158,13 +157,38 @@ def refresh_house_rules() -> str:
             )
             continue
 
-        save_cached_rule(topic, content)
+        # 2. 月預算先同步 TiDB，成功後才更新快取
+        if topic == "monthly_budget":
+            sync_result = sync_budget_from_rules(content)
+            out.append(sync_result)
+
+            # 預算同步失敗，不更新家規快取
+            if sync_result.startswith("❌"):
+                out.append(
+                    f"⚠️ {topic}：預算同步失敗，"
+                    "已保留原本的家規快取。"
+                )
+                continue
+
+        # 3. 更新本機快取
+        try:
+            save_cached_rule(topic, content)
+
+        except Exception as e:
+            out.append(
+                f"❌ {topic}：快取更新失敗：{e}"
+            )
+
+            if topic == "monthly_budget":
+                out.append(
+                    "⚠️ TiDB 預算已更新，但家規快取仍保留舊資料，"
+                    "請稍後重新執行更新家規。"
+                )
+
+            continue
 
         out.append(
             f"✅ {topic}：已從 Vector Store 更新本機快取\n{content}"
         )
-
-        if topic == "monthly_budget":
-            out.append(sync_budget_from_rules(content))
 
     return "\n\n".join(out)
