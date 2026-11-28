@@ -49,7 +49,35 @@ def save_expenses(rows: list[dict]) -> None:
     finally:
         conn.close()
 
+def insert_expense(record: dict) -> None:
+    conn = get_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO expenses (id, date, person, amount, category, item) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (record["id"], record["date"], record["person"],
+                 record["amount"], record["category"], record["item"]),
+            )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
+
+def delete_expense_by_id(expense_id: str) -> None:
+    conn = get_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("DELETE FROM expenses WHERE id = %s", (expense_id,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 def read_expenses() -> list[dict]:
     """從 TiDB 讀取所有記帳資料。"""
     conn = get_connection()
