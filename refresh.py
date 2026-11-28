@@ -153,4 +153,3 @@ def refresh_house_rules() -> str:
             out.append(sync_budget_from_rules(content))
 
     return "\n\n".join(out)
-```
