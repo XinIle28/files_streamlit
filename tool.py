@@ -186,7 +186,11 @@ def add_expense(
     expense_date: str = "",
     person: str = "我",
 ) -> str:
-    """新增一筆家庭支出，並將資料寫入 TiDB。"""
+    """新增一筆家庭支出，並將資料寫入 TiDB。
+
+    日期可接受 YYYY-MM-DD、今天、昨天、前天；
+    未提供日期時預設使用台灣今天的日期。
+    """
     item, person = item.strip(), person.strip() or "我"
 
     if amount <= 0:
@@ -197,12 +201,31 @@ def add_expense(
         return "新增失敗：品項不能為空。"
 
     try:
-        # 重新輸出成標準 YYYY-MM-DD，避免 20261113 這類寫法造成月份統計漏掉
-        expense_date = (
-            date.fromisoformat(expense_date) if expense_date else get_today()
-        ).isoformat()
+        expense_date = (expense_date or "").strip()
+
+        # 自然語言日期轉換，由 Python 負責，不依賴 AI 轉換
+        today = get_today()
+
+        relative_dates = {
+            "今天": today,
+            "今日": today,
+            "昨天": today - timedelta(days=1),
+            "昨日": today - timedelta(days=1),
+            "前天": today - timedelta(days=2),
+        }
+
+        if not expense_date:
+            parsed_date = today
+        elif expense_date in relative_dates:
+            parsed_date = relative_dates[expense_date]
+        else:
+            parsed_date = date.fromisoformat(expense_date)
+
+        # 統一儲存為 YYYY-MM-DD
+        expense_date = parsed_date.isoformat()
+
     except ValueError:
-        return "新增失敗：日期格式必須為 YYYY-MM-DD。"
+        return "新增失敗：日期格式錯誤，請使用 YYYY-MM-DD、今天、昨天或前天。"
 
     try:
         # 個人分類習慣由 Python 套用
