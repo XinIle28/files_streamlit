@@ -110,6 +110,14 @@ def init_db():
                     updated_at VARCHAR(40) NOT NULL
                 )
             """)
+            # 4. 預算設定（整份 JSON 存一列）
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS budget_settings (
+                    setting_key VARCHAR(50) PRIMARY KEY,
+                    content TEXT NOT NULL,
+                    updated_at VARCHAR(40) NOT NULL
+                )
+            """)
 
         conn.commit()
         print("TiDB 資料表建立成功！")
