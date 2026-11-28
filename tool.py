@@ -232,7 +232,7 @@ def add_expense(
 
 
 @function_tool
-def list_recent_expenses(n: int = 10) -> str:
+def list_recent_expenses(n: int = 30) -> str:
     """列出最近 N 筆記帳紀錄，並以連續數字顯示編號。"""
     rows = read_expenses()
     if not rows:
@@ -253,7 +253,7 @@ def list_recent_expenses(n: int = 10) -> str:
 @function_tool
 def delete_expense(record_number: int) -> str:
     """
-    根據使用者看到的連續編號，刪除指定的家庭支出紀錄。
+        根據使用者看到的連續編號，刪除指定的單筆或多筆家庭支出紀錄。
 
     Args:
         record_number: 使用者看到的紀錄編號，例如 1、2、3。
