@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from config import Category
+
 
 
 # ------------------------------------------
@@ -63,13 +64,24 @@ class BudgetItem(BaseModel):
     )
 
 
-class ExtractedLimit(BaseModel):
-    person: str = Field(description="適用的家庭成員")
-    category: Category = Field(description="受限制的支出分類")
-    limit: int = Field(
-        ge=0,
-        description="該成員該分類的每月支出上限（非負整數，單位：元）"
+class ExtractedBudget(BaseModel):
+    monthly_budgets: list[BudgetItem] = Field(
+        description="家規中明確寫出的各分類每月預算，每個分類一筆"
     )
+    special_limits: list[ExtractedLimit] = Field(
+        description="針對特定家庭成員的每月支出上限；沒有就給空陣列"
+    )
+
+    @model_validator(mode="after")
+    def check_duplicate_categories(self):
+        categories = [
+            item.category for item in self.monthly_budgets
+        ]
+
+        if len(categories) != len(set(categories)):
+            raise ValueError("每個支出分類只能設定一筆每月預算")
+
+        return self
 
 
 class ExtractedBudget(BaseModel):
