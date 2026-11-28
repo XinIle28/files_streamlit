@@ -2,8 +2,6 @@
 """TiDB Cloud 資料庫連線"""
 
 import os
-from pathlib import Path
-
 import pymysql
 from config import BASE_DIR
 
