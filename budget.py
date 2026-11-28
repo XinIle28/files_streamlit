@@ -115,7 +115,7 @@ def validate_budget(budget: dict) -> dict:
 
 def load_budget() -> dict:
     """從 TiDB 讀取並驗證預算；格式有誤時給出明確的錯誤訊息。"""
-    init_budget_file()  # 資料表是空的時，自動補上預設值
+    init_budget_storage()  # 資料表是空的時，自動補上預設值
 
     conn = get_connection()
     try:
