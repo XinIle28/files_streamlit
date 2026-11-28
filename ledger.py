@@ -44,7 +44,7 @@ def add_expense_record(row: dict) -> None:
 
 def delete_expense_records(record_ids: Iterable[str]) -> int:
     """依照內部 ID 刪除指定支出，回傳實際刪除筆數。"""
-    ids = list(set(record_ids))
+    ids = list(dict.fromkeys(record_ids))
 
     if not ids:
         return 0
