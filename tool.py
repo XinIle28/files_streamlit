@@ -177,7 +177,7 @@ def get_house_rules(topic: RuleTopic, question: str) -> str:
 # ==========================================
 
 @function_tool
-def add_expense(
+def rows.append(record)(
     amount: int,
     category: Category,
     item: str,
@@ -222,7 +222,7 @@ def add_expense(
 
         rows = read_expenses()
         rows.append(record)
-        save_expenses(rows)
+        insert_expense(record)
 
         return f"記帳成功！\n{format_expense(record)}{note}"
 
