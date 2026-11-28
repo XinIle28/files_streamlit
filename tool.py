@@ -160,7 +160,7 @@ def get_category_preferences(person: str = "") -> str:
 @function_tool
 def get_house_rules(topic: RuleTopic, question: str) -> str:
     """
-    查詢家庭規則，優先使用 SQLite 快取。
+    查詢家庭規則，優先使用 TiDB 快取。
 
     Args:
         topic: 家規主題。
