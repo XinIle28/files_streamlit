@@ -29,11 +29,7 @@ BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-CSV_FILE = DATA_DIR / "expenses.csv"
 CONVERSATION_DB = DATA_DIR / "conversations.db"  # 對話記憶
-PREFERENCES_DB = DATA_DIR / "preferences.db"     # 個人分類習慣
-RULE_CACHE_DB = DATA_DIR / "rule_cache.db"       # 家規快取
-BUDGET_FILE = DATA_DIR / "budget.json"           # 結構化預算設定（月報、預算查詢的唯一來源）
 
 # 家規版本：修改版本號會清除所有舊快取
 RULES_VERSION = "2026-11-12-v1"
@@ -44,8 +40,6 @@ Category = Literal["餐飲", "交通", "日用品", "娛樂", "居家", "其他"
 CATEGORIES: tuple[str, ...] = get_args(Category)  # 與 Category 單一來源，避免兩份清單不同步
 
 RuleTopic = Literal["monthly_budget", "weekly_allowance", "large_purchase"]
-
-CSV_FIELDS = ["id", "date", "person", "amount", "category", "item"]
 
 MONTH_PATTERN = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 
