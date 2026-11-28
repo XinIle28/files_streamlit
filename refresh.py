@@ -1,4 +1,4 @@
-"""「更新家規」指令：重新搜尋 Vector Store、更新本機快取，並同步 budget.json。
+"""「更新家規」指令：重新搜尋 Vector Store、更新本機快取，並同步 TiDB 預算設定。
 
 這裡會呼叫 budget_extractor_agent，所以放在 agents_ss 之後，避免循環匯入。
 """
@@ -17,29 +17,45 @@ from rules import RuleSearchError, save_cached_rule, search_house_rules
 
 
 def _budget_from_extracted(extracted: ExtractedBudget) -> dict:
-    """把抽取結果轉成 budget.json 結構並驗證；有缺漏或衝突就丟出 ValueError。"""
+    """把抽取結果轉成預算資料結構並驗證；有缺漏或衝突就丟出 ValueError。"""
     monthly: dict[str, int] = {}
+
     for item in extracted.monthly_budgets:
         if monthly.get(item.category, item.amount) != item.amount:
-            raise ValueError(f"家規中「{item.category}」出現不同的預算金額，無法判斷")
+            raise ValueError(
+                f"家規中「{item.category}」出現不同的預算金額，無法判斷"
+            )
         monthly[item.category] = item.amount
 
     missing = [c for c in CATEGORIES if c not in monthly]
     if missing:
-        raise ValueError(f"家規文字中找不到這些分類的預算：{'、'.join(missing)}")
+        raise ValueError(
+            f"家規文字中找不到這些分類的預算：{'、'.join(missing)}"
+        )
 
     limits: dict[tuple[str, str], int] = {}
+
     for rule in extracted.special_limits:
         key = (rule.person.strip(), rule.category)
+
         if limits.get(key, rule.limit) != rule.limit:
-            raise ValueError(f"家規中{key[0]}的「{key[1]}」出現不同的上限，無法判斷")
+            raise ValueError(
+                f"家規中{key[0]}的「{key[1]}」出現不同的上限，無法判斷"
+            )
+
         limits[key] = rule.limit
 
     return validate_budget(
         {
-            "monthly_budgets": {c: monthly[c] for c in CATEGORIES},
+            "monthly_budgets": {
+                c: monthly[c] for c in CATEGORIES
+            },
             "special_limits": [
-                {"person": person, "category": category, "limit": limit}
+                {
+                    "person": person,
+                    "category": category,
+                    "limit": limit,
+                }
                 for (person, category), limit in limits.items()
             ],
         }
@@ -47,61 +63,94 @@ def _budget_from_extracted(extracted: ExtractedBudget) -> dict:
 
 
 def _describe_budget_changes(old: dict | None, new: dict) -> str:
+    """比較更新前後的預算差異。"""
     if old is None:
-        return "（原本的預算檔無法讀取，已重新建立）"
+        return "（原本的 TiDB 預算設定無法讀取，已重新寫入）"
 
     changes = [
         f"  {c}：{old['monthly_budgets'][c]} → {new['monthly_budgets'][c]}"
         for c in CATEGORIES
         if old["monthly_budgets"][c] != new["monthly_budgets"][c]
     ]
+
     if old.get("special_limits", []) != new["special_limits"]:
         changes.append("  特殊限制已更新")
-    return "變動：\n" + "\n".join(changes) if changes else "內容與原本相同，沒有變動"
+
+    return (
+        "變動：\n" + "\n".join(changes)
+        if changes
+        else "內容與原本相同，沒有變動"
+    )
 
 
 def sync_budget_from_rules(rules_text: str) -> str:
-    """依家規文字（從 Vector Store 搜尋到的 monthly_budget）更新 budget.json。
+    """依 Vector Store 搜尋到的家規更新 TiDB 預算設定。
 
-    抽取或驗證失敗時，保留原本的檔案不動，並回傳原因。
+    抽取或驗證失敗時，保留 TiDB 原本的預算設定。
     """
     try:
         result = Runner.run_sync(budget_extractor_agent, rules_text)
         new_budget = _budget_from_extracted(result.final_output)
+
     except Exception as e:
-        return f"❌ budget.json 未更新：{e}（已保留原檔）"
+        return f"❌ TiDB 預算設定未更新：{e}（已保留原本的預算設定）"
 
     try:
         old_budget = load_budget()
     except Exception:
         old_budget = None
 
-    write_budget(new_budget)
-    summary = "、".join(f"{c} {a}" for c, a in new_budget["monthly_budgets"].items())
+    try:
+        write_budget(new_budget)
+    except Exception as e:
+        return f"❌ TiDB 預算設定寫入失敗：{e}（原本的預算設定未成功更新）"
+
+    summary = "、".join(
+        f"{c} {a}"
+        for c, a in new_budget["monthly_budgets"].items()
+    )
+
     for rule in new_budget["special_limits"]:
-        summary += f"；{rule['person']}的{rule['category']}上限 {rule['limit']}"
+        summary += (
+            f"；{rule['person']}的"
+            f"{rule['category']}上限 {rule['limit']}"
+        )
+
     return (
-        "✅ budget.json 已依家規更新\n"
-        f"  {summary}\n{_describe_budget_changes(old_budget, new_budget)}"
+        "✅ TiDB 預算設定已依家規更新\n"
+        f"  {summary}\n"
+        f"{_describe_budget_changes(old_budget, new_budget)}"
     )
 
 
 def refresh_house_rules() -> str:
-    """「更新家規」指令：重新搜尋 Vector Store，更新本機快取，並同步 budget.json。
+    """「更新家規」指令：重新搜尋 Vector Store、更新本機快取，並同步 TiDB 預算設定。
 
     某個主題搜尋失敗時，保留原本的快取，不會被清掉。
     """
     out = []
+
     for topic in get_args(RuleTopic):
         try:
             content = search_house_rules(
-                topic, "請完整整理此主題的所有家規。"
+                topic,
+                "請完整整理此主題的所有家規。",
             )
+
         except RuleSearchError as e:
-            out.append(f"❌ {topic}：{e}（已保留原本的快取）")
+            out.append(
+                f"❌ {topic}：{e}（已保留原本的快取）"
+            )
             continue
+
         save_cached_rule(topic, content)
-        out.append(f"✅ {topic}：已從 Vector Store 更新本機快取\n{content}")
+
+        out.append(
+            f"✅ {topic}：已從 Vector Store 更新本機快取\n{content}"
+        )
+
         if topic == "monthly_budget":
             out.append(sync_budget_from_rules(content))
+
     return "\n\n".join(out)
+```
