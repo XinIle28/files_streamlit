@@ -83,11 +83,14 @@ def _describe_budget_changes(old: dict | None, new: dict) -> str:
     )
 
 
+
 def sync_budget_from_rules(rules_text: str) -> str:
     """依 Vector Store 搜尋到的家規更新 TiDB 預算設定。
 
-    抽取或驗證失敗時，保留 TiDB 原本的預算設定。
+    抽取、驗證或讀取舊預算失敗時，停止更新。
+    寫入失敗時，透過資料庫交易回滾。
     """
+    # 1. AI 抽取並驗證新預算
     try:
         result = Runner.run_sync(budget_extractor_agent, rules_text)
         new_budget = _budget_from_extracted(result.final_output)
@@ -95,16 +98,27 @@ def sync_budget_from_rules(rules_text: str) -> str:
     except Exception as e:
         return f"❌ TiDB 預算設定未更新：{e}（已保留原本的預算設定）"
 
+    # 2. 讀取原本預算，失敗就停止
     try:
         old_budget = load_budget()
-    except Exception:
-        old_budget = None
 
+    except Exception as e:
+        return (
+            f"❌ 無法讀取原本的 TiDB 預算設定：{e}"
+            "（已停止更新，原本資料未被覆寫）"
+        )
+
+    # 3. 寫入新預算
     try:
         write_budget(new_budget)
-    except Exception as e:
-        return f"❌ TiDB 預算設定寫入失敗：{e}（原本的預算設定未成功更新）"
 
+    except Exception as e:
+        return (
+            f"❌ TiDB 預算設定寫入失敗：{e}"
+            "（原本的預算設定未成功更新）"
+        )
+
+    # 4. 整理更新結果
     summary = "、".join(
         f"{c} {a}"
         for c, a in new_budget["monthly_budgets"].items()
@@ -121,6 +135,7 @@ def sync_budget_from_rules(rules_text: str) -> str:
         f"  {summary}\n"
         f"{_describe_budget_changes(old_budget, new_budget)}"
     )
+
 
 
 def refresh_house_rules() -> str:
