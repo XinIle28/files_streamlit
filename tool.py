@@ -17,7 +17,9 @@ from ledger import (
     format_category_report,
     format_expense,
     read_expenses,
-    save_expenses,
+    add_expense_record,
+    delete_expense_records,
+    clear_expenses,
     sorted_expenses,
     total_by,
 )
@@ -220,9 +222,7 @@ def add_expense(
             "item": item,
         }
 
-        rows = read_expenses()
-        rows.append(record)
-        save_expenses(rows)
+        add_expense_record(record)
 
         return f"記帳成功！\n{format_expense(record)}{note}"
 
@@ -280,8 +280,15 @@ def delete_expense(record_numbers: list[int]) -> str:
         return f"刪除失敗：找不到這些編號：{invalid or '未指定'}"
 
     targets = [ordered[n - 1] for n in numbers]
-    ids = {t["id"] for t in targets}
-    save_expenses([r for r in rows if r["id"] not in ids])
+    ids = [t["id"] for t in targets]
+
+    deleted_count = delete_expense_records(ids)
+
+    if deleted_count != len(ids):
+        return (
+            f"刪除未完全成功：原本預計刪除 {len(ids)} 筆，"
+            f"實際刪除 {deleted_count} 筆。"
+        )
 
     return "刪除成功！\n" + "\n\n".join(format_expense(t) for t in targets)
 
@@ -296,8 +303,8 @@ def clear_all_expenses(confirmed: bool = False) -> str:
     if not confirmed:
         return "清空失敗：尚未取得使用者的明確確認。"
 
-    save_expenses([])
-    return "已成功刪除全部記帳紀錄。"
+    deleted_count = clear_expenses()
+    return f"已成功刪除全部記帳紀錄，共刪除 {deleted_count} 筆。"
 
 
 # ==========================================
