@@ -83,16 +83,6 @@ class ExtractedBudget(BaseModel):
 
         return self
 
-
-class ExtractedBudget(BaseModel):
-    monthly_budgets: list[BudgetItem] = Field(
-        description="家規中明確寫出的各分類每月預算，每個分類一筆"
-    )
-    special_limits: list[ExtractedLimit] = Field(
-        description="針對特定家庭成員的每月支出上限；沒有就給空陣列"
-    )
-
-
 # ------------------------------------------
 # 櫃台守門員
 # ------------------------------------------
