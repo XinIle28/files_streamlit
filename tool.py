@@ -160,7 +160,7 @@ def get_category_preferences(person: str = "") -> str:
 @function_tool
 def get_house_rules(topic: RuleTopic, question: str) -> str:
     """
-    查詢家庭規則，優先使用 TiDB 快取。
+    查詢家庭規則，優先使用 SQLite 快取。
 
     Args:
         topic: 家規主題。
@@ -177,7 +177,7 @@ def get_house_rules(topic: RuleTopic, question: str) -> str:
 # ==========================================
 
 @function_tool
-def rows.append(record)(
+def add_expense(
     amount: int,
     category: Category,
     item: str,
@@ -222,7 +222,7 @@ def rows.append(record)(
 
         rows = read_expenses()
         rows.append(record)
-        insert_expense(record)
+        save_expenses(rows)
 
         return f"記帳成功！\n{format_expense(record)}{note}"
 
@@ -240,11 +240,8 @@ def list_recent_expenses(n: int = 30) -> str:
     if n < 1:
         return "查詢失敗：筆數必須大於零。"
 
-    ordered = sorted_expenses(rows)
-    start_no = max(len(ordered) - n, 0) + 1
-
     lines = ["最近的記帳紀錄："]
-    for index, row in enumerate(ordered[-n:], start=start_no):
+    for index, row in enumerate(sorted_expenses(rows)[:n], start=1):
         lines.append(
             f"{index}. 日期：{row['date']} | 姓名：{row['person']} | "
             f"金額：{row['amount']} | 分類：{row['category']} | "
@@ -254,39 +251,53 @@ def list_recent_expenses(n: int = 30) -> str:
 
 
 @function_tool
-def delete_expense(record_numbers: list[int]) -> str:
+def delete_expense(record_number: int) -> str:
     """
     根據使用者看到的連續編號，刪除一筆或多筆家庭支出紀錄。
 
     Args:
         record_numbers: 要刪除的紀錄編號，例如 [1, 2, 3]。
 
-    範例：
-        「刪除第 2 筆」→ [2]
-        「刪除第 2、3 筆」→ [2, 3]
-        「刪除第 2 到第 5 筆」→ [2, 3, 4, 5]
-        「幫我刪除午餐的紀錄」→ 先查詢記帳紀錄，確認編號後再刪除。
+    使用者輸入與預期操作範例：
+
+        使用者輸入：刪除第 2 筆
+        預期操作：刪除一筆，傳入 [2]
+
+        使用者輸入：刪除第 2、3 筆
+        預期操作：刪除兩筆，傳入 [2, 3]
+
+        使用者輸入：刪除第 1、3、5 筆
+        預期操作：刪除三筆，傳入 [1, 3, 5]
+
+        使用者輸入：刪除第 2 到第 5 筆
+        預期操作：刪除四筆，傳入 [2, 3, 4, 5]
+
+        使用者輸入：幫我刪除午餐的紀錄
+        預期操作：先查詢記帳紀錄，確認符合的編號後再刪除。
 
     注意：
-        1. 必須依照使用者目前看到的編號刪除，不可自行猜測。
-        2. 刪除目標不明確時，必須先詢問使用者。
-        3. 多筆刪除時，所有編號放入同一個 list。
+        1. 必須依照使用者目前看到的紀錄編號刪除。
+        2. 不可自行猜測使用者要刪除的編號。
+        3. 如果刪除目標不明確，必須先詢問使用者。
+        4. 多筆刪除時，將所有編號放入同一個 list。
+    """
+
+    Args:
+        record_number: 使用者看到的紀錄編號，例如 1、2、3。
     """
     rows = read_expenses()
     if not rows:
         return "刪除失敗：目前沒有任何記帳資料。"
 
     ordered = sorted_expenses(rows)  # 與 list_recent_expenses 相同排序
-    numbers = sorted(set(record_numbers))
-    invalid = [n for n in numbers if not 1 <= n <= len(ordered)]
-    if not numbers or invalid:
-        return f"刪除失敗：找不到這些編號：{invalid or '未指定'}"
+    if not 1 <= record_number <= len(ordered):
+        return f"刪除失敗：找不到第 {record_number} 筆紀錄。"
 
-    targets = [ordered[n - 1] for n in numbers]
-    ids = {t["id"] for t in targets}
-    save_expenses([r for r in rows if r["id"] not in ids])
+    target = ordered[record_number - 1]
+    save_expenses([r for r in rows if r["id"] != target["id"]])
 
-    return "刪除成功！\n" + "\n\n".join(format_expense(t) for t in targets)
+    return f"刪除成功！\n{format_expense(target)}"
+
 
 @function_tool
 def clear_all_expenses(confirmed: bool = False) -> str:
