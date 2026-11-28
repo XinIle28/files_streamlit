@@ -60,7 +60,7 @@ def write_budget(budget: dict) -> None:
         conn.close()
 
 
-def init_budget_file() -> None:
+def init_budget_storage() -> None:
     """TiDB 裡還沒有預算時才寫入預設值，已有內容不會被覆蓋。
 
     函式名稱沿用舊的，這樣 chat.py 不用改。
