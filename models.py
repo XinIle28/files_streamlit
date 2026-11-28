@@ -63,6 +63,13 @@ class BudgetItem(BaseModel):
         description="該分類的每月預算金額（非負整數，單位：元）"
     )
 
+class ExtractedLimit(BaseModel):
+    person: str = Field(description="適用的家庭成員")
+    category: Category = Field(description="特殊限制的支出分類")
+    limit: int = Field(
+        ge=0,
+        description="該成員每月支出上限（非負整數，單位：元）"
+    )
 
 class ExtractedBudget(BaseModel):
     monthly_budgets: list[BudgetItem] = Field(
