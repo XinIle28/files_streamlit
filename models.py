@@ -73,6 +73,13 @@ class SpecialLimit(BaseModel):
 
         return self
 
+    @field_validator("person", "category")
+    @classmethod
+    def validate_required_text(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("家庭成員與支出分類不可為空或只有空白")
+        return value
+
 class MonthlyReport(BaseModel):
     month: str = Field(description="月份 YYYY-MM")
     total: int = Field(ge=0, description="本月總花費")
