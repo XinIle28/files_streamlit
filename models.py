@@ -108,6 +108,15 @@ class MonthlyReport(BaseModel):
             raise ValueError("本月總花費與各分類支出加總不一致")
 
         return self
+        
+    @model_validator(mode="after")
+    def validate_duplicate_categories(self):
+        categories = [line.category for line in self.lines]
+
+        if len(categories) != len(set(categories)):
+            raise ValueError("月報中每個支出分類只能出現一次")
+
+        return self
 
     @field_validator("advice")
     @classmethod
@@ -115,7 +124,7 @@ class MonthlyReport(BaseModel):
         if any(not item.strip() for item in value):
             raise ValueError("省錢建議不可為空或只有空白")
         return value
-
+        
 
 # ------------------------------------------
 # 依家規（Vector Store）抽取預算
