@@ -192,3 +192,10 @@ class ScopeCheck(BaseModel):
         description="in_scope：放行；off_topic：與記帳無關；investment_advice：要求推薦投資標的"
     )
     reason: str = Field(description="一句話說明判斷理由")
+
+    @field_validator("reason")
+    @classmethod
+    def validate_reason(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("判斷原因不可為空或只有空白")
+        return value
