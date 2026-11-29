@@ -83,9 +83,9 @@ class SpecialLimit(BaseModel):
 class MonthlyReport(BaseModel):
     month: str = Field(description="月份 YYYY-MM")
     total: int = Field(ge=0, description="本月總花費")
-    lines: list[ReportLine] = Field(description="各支出分類的金額與預算狀況")
+    lines: list[ReportLine] = Field(min_length=1, description="各支出分類的金額與預算狀況")
     special_limits: list[SpecialLimit] = Field(
-        default_factory=list, description="特定家庭成員的特殊支出上限狀況"
+    default_factory=list, description="特定家庭成員的特殊支出上限狀況"
     )
     biggest_item: BiggestItem | None = Field(
         description="本月最大筆支出，沒有紀錄時為 null"
