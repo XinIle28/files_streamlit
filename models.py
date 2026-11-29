@@ -99,6 +99,21 @@ class MonthlyReport(BaseModel):
             raise ValueError("月份格式必須是 YYYY-MM")
 
         return value
+    @model_validator(mode="after")
+    def validate_total(self):
+        expected_total = sum(line.spent for line in self.lines)
+
+        if self.total != expected_total:
+            raise ValueError("本月總花費與各分類支出加總不一致")
+
+        return self
+
+    @field_validator("advice")
+    @classmethod
+    def validate_advice(cls, value: list[str]) -> list[str]:
+        if any(not item.strip() for item in value):
+            raise ValueError("省錢建議不可為空或只有空白")
+        return value
 
 
 # ------------------------------------------
