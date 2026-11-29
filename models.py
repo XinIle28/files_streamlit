@@ -58,6 +58,14 @@ class SpecialLimit(BaseModel):
     limit: int = Field(ge=0, description="該成員每月支出上限")
     over_limit: bool = Field(description="是否超過特殊限制")
 
+    @model_validator(mode="after")
+    def validate_over_limit(self):
+        expected = self.spent > self.limit
+
+        if self.over_limit != expected:
+            raise ValueError("特殊限制狀態與實際支出金額不一致")
+
+        return self
 
 class MonthlyReport(BaseModel):
     month: str = Field(description="月份 YYYY-MM")
