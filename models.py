@@ -99,6 +99,7 @@ class MonthlyReport(BaseModel):
             raise ValueError("月份格式必須是 YYYY-MM")
 
         return value
+        
     @model_validator(mode="after")
     def validate_total(self):
         expected_total = sum(line.spent for line in self.lines)
