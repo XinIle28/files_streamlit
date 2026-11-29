@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, field_validator
 
 from config import Category
+
+from datetime import date, datetime
 
 
 
@@ -27,6 +29,19 @@ class BiggestItem(BaseModel):
     category: str = Field(description="支出分類")
     item: str = Field(description="消費品項")
     amount: int = Field(ge=0, description="消費金額")
+
+    @field_validator("date")
+    @classmethod
+    def validate_date(cls, value: str) -> str:
+        try:
+            parsed = date.fromisoformat(value)
+        except ValueError:
+            raise ValueError("日期格式錯誤，必須使用 YYYY-MM-DD")
+
+        if parsed.isoformat() != value:
+            raise ValueError("日期格式必須是 YYYY-MM-DD")
+
+        return value
 
 
 class SpecialLimit(BaseModel):
@@ -50,6 +65,19 @@ class MonthlyReport(BaseModel):
     advice: list[str] = Field(
         max_length=3, description="最多三條具體且可執行的省錢建議"
     )
+
+    @field_validator("month")
+    @classmethod
+    def validate_month_format(cls, value: str) -> str:
+        try:
+            parsed = datetime.strptime(value, "%Y-%m")
+        except ValueError:
+            raise ValueError("月份格式錯誤，必須使用 YYYY-MM")
+
+        if parsed.strftime("%Y-%m") != value:
+            raise ValueError("月份格式必須是 YYYY-MM")
+
+        return value
 
 
 # ------------------------------------------
