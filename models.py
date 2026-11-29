@@ -118,6 +118,18 @@ class MonthlyReport(BaseModel):
 
         return self
 
+    @model_validator(mode="after")
+    def validate_duplicate_special_limits(self):
+        keys = [
+            (item.person, item.category)
+            for item in self.special_limits
+        ]
+
+        if len(keys) != len(set(keys)):
+            raise ValueError("同一家庭成員的同一支出分類只能設定一筆特殊限制")
+
+        return self
+
     @field_validator("advice")
     @classmethod
     def validate_advice(cls, value: list[str]) -> list[str]:
