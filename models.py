@@ -16,8 +16,8 @@ from config import Category
 
 class ReportLine(BaseModel):
     category: str = Field(description="支出分類")
-    spent: int = Field(description="本月該分類已花金額")
-    budget: int = Field(description="該分類每月預算")
+    spent: int = Field(ge=0, description="本月該分類已花金額")
+    budget: int = Field(ge=0, description="該分類每月預算")
     over_budget: bool = Field(description="是否超過該分類預算")
 
 
@@ -26,20 +26,20 @@ class BiggestItem(BaseModel):
     person: str = Field(description="消費者")
     category: str = Field(description="支出分類")
     item: str = Field(description="消費品項")
-    amount: int = Field(description="消費金額")
+    amount: int = Field(ge=0, description="消費金額")
 
 
 class SpecialLimit(BaseModel):
     person: str = Field(description="適用的家庭成員")
     category: str = Field(description="特殊限制的支出分類")
-    spent: int = Field(description="該成員本月實際支出")
-    limit: int = Field(description="該成員每月支出上限")
+    spent: int = Field(ge=0, description="該成員本月實際支出")
+    limit: int = Field(ge=0, description="該成員每月支出上限")
     over_limit: bool = Field(description="是否超過特殊限制")
 
 
 class MonthlyReport(BaseModel):
     month: str = Field(description="月份 YYYY-MM")
-    total: int = Field(description="本月總花費")
+    total: int = Field(ge=0, description="本月總花費")
     lines: list[ReportLine] = Field(description="各支出分類的金額與預算狀況")
     special_limits: list[SpecialLimit] = Field(
         default_factory=list, description="特定家庭成員的特殊支出上限狀況"
