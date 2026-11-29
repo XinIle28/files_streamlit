@@ -49,6 +49,12 @@ class BiggestItem(BaseModel):
             raise ValueError("日期格式必須是 YYYY-MM-DD")
 
         return value
+    @field_validator("person", "category", "item")
+    @classmethod
+    def validate_required_text(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("欄位不可為空或只有空白")
+        return value
 
 
 class SpecialLimit(BaseModel):
