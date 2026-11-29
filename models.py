@@ -22,7 +22,14 @@ class ReportLine(BaseModel):
     budget: int = Field(ge=0, description="該分類每月預算")
     over_budget: bool = Field(description="是否超過該分類預算")
 
+    @model_validator(mode="after")
+    def validate_over_budget(self):
+        expected = self.spent > self.budget
 
+        if self.over_budget != expected:
+            raise ValueError("超支狀態與實際支出金額不一致")
+
+        return self
 class BiggestItem(BaseModel):
     date: str = Field(description="消費日期 YYYY-MM-DD")
     person: str = Field(description="消費者")
