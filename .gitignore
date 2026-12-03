@@ -36,3 +36,12 @@ env/
 dist/
 build/
 *.egg-info/
+
+# Local data and generated reports
+data/
+reports/
+
+# Local certificates and private keys
+*.key
+*.p12
+*.pfx
