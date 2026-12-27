@@ -150,3 +150,4 @@ if prompt:
          "preformatted": reply.preformatted, "usage": reply.usage}
     )
     show("assistant", reply.text, reply.preformatted, reply.usage)
+    st.rerun()  # 讓側邊欄剩餘次數即時更新
