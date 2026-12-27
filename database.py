@@ -117,6 +117,14 @@ def init_db():
                 )
             """)
 
+            # 5. Demo 全域每日用量計數
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS demo_usage (
+                    usage_date DATE PRIMARY KEY,
+                    count INT NOT NULL DEFAULT 0
+                )
+            """)
+
         conn.commit()
         print("TiDB 資料表建立成功！")
 
@@ -127,3 +135,28 @@ def init_db():
     finally:
         conn.close()
 
+
+
+def try_consume_demo_quota(daily_limit: int = 100) -> bool:
+    """全域每日上限：今天總呼叫未達上限才 +1 並回傳 True，達上限回傳 False。
+
+    用 INSERT ... ON DUPLICATE KEY UPDATE 原子遞增，避免多人同時送出時超額。
+    """
+    conn = get_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                INSERT INTO demo_usage (usage_date, count) VALUES (CURDATE(), 1)
+                ON DUPLICATE KEY UPDATE count = count + 1
+            """)
+            cursor.execute(
+                "SELECT count FROM demo_usage WHERE usage_date = CURDATE()"
+            )
+            row = cursor.fetchone()
+        conn.commit()
+        return row["count"] <= daily_limit
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
