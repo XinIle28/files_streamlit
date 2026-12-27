@@ -37,7 +37,7 @@ from agents import SQLiteSession
 
 from chat import handle_message, init_storage
 from config import DATA_DIR, MODEL
-from database import init_db
+from database import init_db, try_consume_demo_quota
 MODEL = os.getenv("MODEL")
 
 # 網頁版用自己的對話資料庫，不會和命令列版（啟動時會清掉 conversations.db）互相影響
@@ -97,15 +97,19 @@ if not MODEL:
 
 worker = get_worker()
 
+DEMO_LIMIT = 4  # Demo 版每人最多輸入次數，保護 AI 用量
+
 if "messages" not in st.session_state:
     st.session_state.messages = []
     st.session_state.session = new_session()
+    st.session_state.demo_count = 0
 
 # ---------- 側邊欄 ----------
 queued = None
 with st.sidebar:
     st.header("🧾 家庭記帳小管家")
     st.caption("直接輸入就能記帳或詢問，例如「午餐 120」、「這個月誰花最多？」")
+    st.caption(f"Demo 版剩餘體驗次數：{max(0, DEMO_LIMIT - st.session_state.demo_count)} / {DEMO_LIMIT}")
     if st.button("📊 本月月報"):
         queued = "/月報"
     if st.button("🔄 更新家規"):
@@ -127,7 +131,14 @@ for m in st.session_state.messages:
     show(m["role"], m["text"], m.get("preformatted", False), m.get("usage", ""))
 
 prompt = st.chat_input("輸入記帳或問題…") or queued
+if prompt and st.session_state.demo_count >= DEMO_LIMIT:
+    st.warning("Demo 版每人限體驗 4 次，謝謝試用！想看更多功能，歡迎面談時現場展示。")
+    prompt = None
+if prompt and not try_consume_demo_quota(daily_limit=100):
+    st.warning("今日 Demo 總額度已用完，明天再來試，或面談時現場展示。")
+    prompt = None
 if prompt:
+    st.session_state.demo_count += 1
     st.session_state.messages.append({"role": "user", "text": prompt})
     show("user", prompt)
 
